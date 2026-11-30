@@ -29,8 +29,7 @@ function delayDecode() {
 }
 
 async function openPicker() {
-  fireEvent.click(screen.getByRole("button", { name: "Format" }))
-  fireEvent.click(screen.getByRole("button", { name: "Insert image" }))
+  fireEvent.click(await screen.findByRole("button", { name: "Insert image" }))
   const dialog = within(await screen.findByRole("dialog"))
   fireEvent.change(dialog.getByLabelText("Image file"), { target: { files: [selectedFile] } })
   fireEvent.submit(dialog.getByRole("button", { name: "Insert image" }).closest("form")!)

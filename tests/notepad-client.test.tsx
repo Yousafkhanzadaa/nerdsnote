@@ -1,5 +1,5 @@
 import { StrictMode } from "react"
-import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react"
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react"
 import { afterEach, describe, expect, it, vi } from "vitest"
 
 import NotepadClient from "@/components/notepad-client"
@@ -27,7 +27,59 @@ const savedNotes = [
 afterEach(() => {
   cleanup()
   vi.restoreAllMocks()
+  vi.unstubAllGlobals()
   localStorage.clear()
+})
+
+describe("notebook layout", () => {
+  it("opens with the formatting toolbar and discloses advanced tools through More", async () => {
+    render(<NotepadClient />)
+    await screen.findByRole("button", { name: "Bold" })
+    expect(screen.queryByRole("button", { name: "Format" })).toBeNull()
+    const more = screen.getByRole("button", { name: "More formatting" })
+    expect(more.getAttribute("aria-expanded")).toBe("false")
+    expect(screen.queryByRole("button", { name: "Heading 1" })).toBeNull()
+    fireEvent.click(more)
+    expect(screen.getByRole("button", { name: "Heading 1" })).toBeTruthy()
+    fireEvent.click(more)
+    expect(screen.queryByRole("button", { name: "Heading 1" })).toBeNull()
+    expect(screen.getByRole("button", { name: "Bold" })).toBeTruthy()
+  })
+
+  it("keeps the selected note when resizing between the sidebar and the mobile drawer", async () => {
+    const desktop = Object.assign(new EventTarget(), { matches: true })
+    const otherQuery = Object.assign(new EventTarget(), { matches: false })
+    vi.stubGlobal("matchMedia", (query: string) => query === "(min-width: 64rem)" ? desktop : otherQuery)
+    function resize(wide: boolean) {
+      act(() => {
+        desktop.matches = wide
+        desktop.dispatchEvent(new Event("change"))
+      })
+    }
+
+    const before = JSON.stringify(savedNotes)
+    localStorage.setItem(storageKey, before)
+    render(<NotepadClient />)
+    const sidebar = within(await screen.findByRole("complementary", { name: "Your notes" }))
+    fireEvent.click(await sidebar.findByRole("button", { name: /^Field notes/ }))
+    await screen.findByDisplayValue("Field notes")
+    expect(screen.getByRole("complementary", { name: "Your notes" })).toBeTruthy()
+
+    resize(false)
+    expect(screen.queryByRole("complementary", { name: "Your notes" })).toBeNull()
+    expect(screen.queryByRole("dialog", { name: "Your notes" })).toBeNull()
+    fireEvent.click(screen.getByRole("button", { name: "Notes" }))
+    const drawer = within(await screen.findByRole("dialog", { name: "Your notes" }))
+    expect(drawer.getByRole("button", { name: /^Field notes/ }).getAttribute("aria-current")).toBe("true")
+
+    resize(true)
+    expect(screen.queryByRole("dialog", { name: "Your notes" })).toBeNull()
+    expect(screen.getByRole("complementary", { name: "Your notes" })).toBeTruthy()
+    resize(false)
+    expect(screen.queryByRole("dialog", { name: "Your notes" })).toBeNull()
+    expect(screen.getByDisplayValue("Field notes")).toBeTruthy()
+    expect(localStorage.getItem(storageKey)).toBe(before)
+  })
 })
 
 describe("notebook persistence", () => {

@@ -1,5 +1,6 @@
 import Link from "next/link"
 import { ArrowUpRight, NotebookPen } from "lucide-react"
+import { ThemeToggle } from "@/components/theme-toggle"
 
 const footerLinks = [
   { href: "/about", label: "About" },
@@ -16,15 +17,18 @@ export function SiteHeader() {
       <a href="#main-content" className="sr-only focus:not-sr-only focus:fixed focus:top-2 focus:left-2 focus:z-50 focus:rounded-md focus:bg-card focus:px-4 focus:py-3 focus:text-foreground focus:outline-2 focus:outline-ring">
         Skip to content
       </a>
-      <div className="mx-auto flex min-h-16 max-w-6xl items-center justify-between gap-3 px-5 sm:min-h-20 sm:px-10">
+      <div className="mx-auto flex min-h-16 max-w-6xl items-center justify-between gap-1 px-3 min-[24rem]:px-5 sm:min-h-20 sm:px-10">
         <Link href="/" className="inline-flex items-center gap-2.5 rounded-sm focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-ring">
           <NotebookPen className="size-6 text-primary" strokeWidth={1.6} aria-hidden="true" />
           <span className="font-serif text-[1.65rem] leading-none tracking-tight">NerdsNote</span>
         </Link>
-        <Link href="/notepad" prefetch={false}
-          className="inline-flex min-h-11 items-center gap-1.5 rounded-sm px-1 text-sm font-medium text-primary underline-offset-4 hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring">
-          Open notebook <ArrowUpRight className="size-4" aria-hidden="true" />
-        </Link>
+        <div className="flex items-center gap-1 sm:gap-3">
+          <ThemeToggle />
+          <Link href="/notepad" prefetch={false}
+            className="inline-flex min-h-11 items-center gap-1.5 rounded-sm px-1 text-sm font-medium text-primary underline-offset-4 hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring">
+            Open notebook <ArrowUpRight className="size-4" aria-hidden="true" />
+          </Link>
+        </div>
       </div>
     </header>
   )

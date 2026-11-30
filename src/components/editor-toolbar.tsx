@@ -310,7 +310,7 @@ export function EditorToolbar({
         </div>
 
         <div id={moreToolsId} role="group" aria-label="Additional formatting" hidden={!moreOpen}
-          className="mt-1 border-t border-border/70 pt-2 pb-1">
+          className="scrollbar-theme mt-1 max-h-[40dvh] overflow-y-auto overscroll-contain border-t border-border/70 pt-2 pb-1">
           <div className="flex flex-wrap items-start gap-x-5 gap-y-3">
             <FormattingGroup label="Text">
               <FormatToggle label="Underline" shortcut="Ctrl+U" pressed={toolbarState.underline}

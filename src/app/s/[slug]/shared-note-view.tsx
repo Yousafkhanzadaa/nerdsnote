@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react"
 import DOMPurify from "dompurify"
 import { BookmarkPlus, NotebookPen } from "lucide-react"
+import { ThemeToggle } from "@/components/theme-toggle"
 import { HIGHLIGHT_COLORS } from "@/lib/note-highlights"
 import { isSafeNoteImageSrc } from "@/lib/note-images"
 
@@ -89,15 +90,18 @@ export default function SharedNoteView({ title, content, createdAt, expiresAt, o
 
   return (
     <div className="min-h-dvh bg-background text-foreground">
-      <header className="mx-auto flex max-w-5xl items-center justify-between gap-3 border-b border-border px-5 py-4 sm:px-8">
+      <header className="mx-auto flex max-w-5xl items-center justify-between gap-1 border-b border-border px-3 py-4 min-[24rem]:px-5 sm:px-8">
         <a href="/" className="inline-flex min-h-11 items-center gap-2 font-serif text-xl tracking-tight">
           <NotebookPen aria-hidden="true" className="size-5 text-primary" />
           NerdsNote
         </a>
-        <a href={openInAppUrl} rel="noreferrer" className="inline-flex min-h-11 items-center gap-2 rounded-full border border-border px-4 text-sm font-medium text-primary transition-colors hover:bg-muted">
-          <BookmarkPlus aria-hidden="true" className="size-4" />
-          Save to my notes
-        </a>
+        <div className="flex items-center gap-1 sm:gap-3">
+          <ThemeToggle />
+          <a href={openInAppUrl} rel="noreferrer" className="inline-flex min-h-11 items-center gap-2 rounded-full border border-border px-3 text-sm font-medium text-primary transition-colors hover:bg-muted sm:px-4">
+            <BookmarkPlus aria-hidden="true" className="hidden size-4 min-[24rem]:inline" />
+            Save to my notes
+          </a>
+        </div>
       </header>
 
       <main className="mx-auto max-w-[46rem] px-6 pb-24 pt-12 sm:px-8 sm:pt-20">
