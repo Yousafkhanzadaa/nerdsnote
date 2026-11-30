@@ -32,6 +32,25 @@ afterEach(() => {
 })
 
 describe("notebook layout", () => {
+  it("opens folder and share dialogs from the top bar and restores keyboard focus", async () => {
+    vi.spyOn(FileSystemStorage, "isSupported").mockReturnValue(true)
+    vi.spyOn(fileSystemStorage, "loadHandle").mockResolvedValue(false)
+    render(<NotepadClient />)
+    await screen.findByRole("textbox", { name: "Note title" })
+    const bar = within(screen.getByRole("banner"))
+    const folder = bar.getByRole("button", { name: "Connect a folder" })
+    fireEvent.click(folder)
+    const folderDialog = within(await screen.findByRole("dialog", { name: "Connect a folder" }))
+    fireEvent.click(folderDialog.getByRole("button", { name: "Cancel" }))
+    await waitFor(() => expect(document.activeElement).toBe(folder))
+
+    const share = bar.getByRole("button", { name: "Share note" })
+    fireEvent.click(share)
+    const shareDialog = within(await screen.findByRole("dialog", { name: "Share this note" }))
+    fireEvent.click(shareDialog.getByRole("button", { name: "Close share dialog" }))
+    await waitFor(() => expect(document.activeElement).toBe(share))
+  })
+
   it("opens with the formatting toolbar and discloses advanced tools through More", async () => {
     render(<NotepadClient />)
     await screen.findByRole("button", { name: "Bold" })

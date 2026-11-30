@@ -77,8 +77,9 @@ export default function NotepadClient() {
   const importRef = useRef<HTMLInputElement>(null)
   const focusNewNote = useRef(false)
   const returnToWriting = useRef(false)
-  const [isCreateLinkDialogOpen, setIsCreateLinkDialogOpen] = useState(false)
-  const [isConnectFolderDialogOpen, setIsConnectFolderDialogOpen] = useState(false)
+  const [notebookDialog, setNotebookDialog] = useState<"share" | "folder" | null>(null)
+  const dialogOpener = useRef<HTMLButtonElement | null>(null)
+  const moreTrigger = useRef<HTMLButtonElement>(null)
   const [isFeedbackDialogOpen, setIsFeedbackDialogOpen] = useState(false)
   const [folderSyncNotice, setFolderSyncNotice] = useState<string | null>(null)
   const [shareImportNotice, setShareImportNotice] = useState<string | null>(null)
@@ -556,7 +557,7 @@ export default function NotepadClient() {
   // Keyboard shortcuts
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
-      if (!isStorageReady || transitioning.current || isCreateLinkDialogOpen || isFeedbackDialogOpen || isConnectFolderDialogOpen || (mediaDialog && mediaDialog.noteId === activeNoteId) || noteToDelete) return
+      if (!isStorageReady || transitioning.current || notebookDialog || isFeedbackDialogOpen || (mediaDialog && mediaDialog.noteId === activeNoteId) || noteToDelete) return
       if (e.ctrlKey || e.metaKey) {
         switch (e.key) {
           case "n":
@@ -584,7 +585,7 @@ export default function NotepadClient() {
 
     window.addEventListener("keydown", handleKeyDown)
     return () => window.removeEventListener("keydown", handleKeyDown)
-  }, [isStorageReady, isCreateLinkDialogOpen, isFeedbackDialogOpen, isConnectFolderDialogOpen, mediaDialog, activeNoteId, noteToDelete, connectedDirectoryName, hasSidebar, isLibraryOpen])
+  }, [isStorageReady, notebookDialog, isFeedbackDialogOpen, mediaDialog, activeNoteId, noteToDelete, connectedDirectoryName, hasSidebar, isLibraryOpen])
 
   const editorDetails = useEditorState({
     editor,
@@ -605,6 +606,22 @@ export default function NotepadClient() {
   const wordCount = editorDetails?.words ?? 0
   const characterCount = editorDetails?.characters ?? 0
   const hasImages = editorDetails?.hasImages ?? false
+  const folderAction = connectedDirectoryName ? "Change folder" : "Connect a folder"
+  const folderDisabled = !isStorageReady || folderBusy
+  const shareDisabled = !activeNote || !isStorageReady || folderBusy
+
+  function openNotebookDialog(dialog: "share" | "folder", opener: HTMLButtonElement | null) {
+    dialogOpener.current = opener
+    setNotebookDialog(dialog)
+  }
+
+  function restoreDialogFocus(event: Event) {
+    event.preventDefault()
+    const opener = dialogOpener.current
+    if (opener?.isConnected && !opener.disabled) opener.focus()
+    else moreTrigger.current?.focus()
+  }
+
   const otherUnsavedNotes = storageError
     ? notes.filter((note) => note.id !== activeNoteId && unsavedNoteIds.current.has(note.id))
     : []
@@ -629,15 +646,15 @@ export default function NotepadClient() {
           </Button>
         </div>
       ) : (
-        <header className="flex min-h-16 shrink-0 items-center justify-between gap-2 border-b border-border/70 px-3 sm:px-8">
-          <div className="flex min-w-0 items-center gap-2 sm:gap-5">
+        <header className="flex min-h-16 shrink-0 items-center justify-between gap-1 border-b border-border/70 px-2 min-[24rem]:gap-2 min-[24rem]:px-3 sm:px-8">
+          <div className="flex min-w-0 items-center gap-1 min-[24rem]:gap-2 sm:gap-5">
             <Link href="/" aria-label="NerdsNote home" className="flex items-center gap-2 text-foreground">
               <NotebookPen className="size-5 text-primary" strokeWidth={1.6} />
               <span className="hidden font-serif text-xl tracking-tight sm:inline">NerdsNote</span>
             </Link>
             {!hasSidebar && (
               <>
-                <span aria-hidden="true" className="h-4 w-px bg-border" />
+                <span aria-hidden="true" className="hidden h-4 w-px bg-border min-[24rem]:block" />
                 <Button ref={libraryTrigger} variant="ghost" size="sm" onClick={() => setIsLibraryOpen(true)}
                   aria-haspopup="dialog" aria-expanded={isLibraryOpen}>
                   <BookOpen /> Notes
@@ -645,7 +662,19 @@ export default function NotepadClient() {
               </>
             )}
           </div>
-          <div className="flex items-center gap-1">
+          <div className="flex shrink-0 items-center min-[24rem]:gap-1">
+            {isFileSystemSupported && (
+              <Button type="button" variant="ghost" size="sm" aria-label={folderAction} title={folderAction} aria-haspopup="dialog"
+                disabled={folderDisabled} onClick={event => openNotebookDialog("folder", event.currentTarget)}
+                className="size-10 md:w-auto">
+                <FolderOpen aria-hidden="true" /><span className="hidden md:inline">{folderAction}</span>
+              </Button>
+            )}
+            <Button type="button" variant="ghost" size="sm" aria-label="Share note" title="Share note" aria-haspopup="dialog"
+              disabled={shareDisabled} onClick={event => openNotebookDialog("share", event.currentTarget)}
+              className="size-10 min-[26rem]:w-auto">
+              <Link2 aria-hidden="true" /><span className="hidden min-[26rem]:inline">Share note</span>
+            </Button>
             <Button variant="ghost" size="sm" aria-label="Enter focus mode" title="Enter focus mode (F11)"
               disabled={!activeNote} onClick={() => setIsDistractFree(true)} className="text-muted-foreground">
               <Maximize2 /><span className="hidden sm:inline">Focus</span>
@@ -653,18 +682,18 @@ export default function NotepadClient() {
             <ThemeToggle />
             <DropdownMenu modal={false}>
               <DropdownMenuTrigger asChild>
-                <Button size="icon" variant="ghost" aria-label="More options" title="More options"><Ellipsis /></Button>
+                <Button ref={moreTrigger} size="icon" variant="ghost" aria-label="More options" title="More options"><Ellipsis /></Button>
               </DropdownMenuTrigger>
               <DropdownMenuContent align="end" className="w-52">
                 <DropdownMenuItem onSelect={createNewNote} disabled={!isStorageReady || folderBusy}><Plus /> New note</DropdownMenuItem>
-                <DropdownMenuItem onSelect={() => setIsCreateLinkDialogOpen(true)} disabled={!activeNote}><Link2 /> Share note</DropdownMenuItem>
+                <DropdownMenuItem onSelect={() => openNotebookDialog("share", moreTrigger.current)} disabled={shareDisabled}><Link2 /> Share note</DropdownMenuItem>
                 <DropdownMenuItem onSelect={exportNote} disabled={!activeNote}><Download /> Download text file</DropdownMenuItem>
                 {hasImages && activeNote && <DropdownMenuItem onSelect={() => exportRichNote(activeNote)}><Download /> Download note with images</DropdownMenuItem>}
                 <DropdownMenuItem onSelect={() => importRef.current?.click()} disabled={!isStorageReady || folderBusy}><Upload /> Import a file</DropdownMenuItem>
                 <DropdownMenuSeparator />
                 {isFileSystemSupported && (
-                  <DropdownMenuItem onSelect={() => setIsConnectFolderDialogOpen(true)} disabled={!isStorageReady || folderBusy}>
-                    <FolderOpen /> {connectedDirectoryName ? "Change folder" : "Connect a folder"}
+                  <DropdownMenuItem onSelect={() => openNotebookDialog("folder", moreTrigger.current)} disabled={folderDisabled}>
+                    <FolderOpen /> {folderAction}
                   </DropdownMenuItem>
                 )}
                 {connectedDirectoryName && (
@@ -699,7 +728,7 @@ export default function NotepadClient() {
             </button>
           ))}
           {folderSyncNotice && isFileSystemSupported && (
-            <button onClick={() => setIsConnectFolderDialogOpen(true)} className="font-medium underline">Reconnect folder</button>
+            <button onClick={event => openNotebookDialog("folder", event.currentTarget)} className="font-medium underline">Reconnect folder</button>
           )}
         </div>
       )}
@@ -800,10 +829,11 @@ export default function NotepadClient() {
         </Dialog.Portal>
       </Dialog.Root>
 
-      <CreateShareLinkDialog isOpen={isCreateLinkDialogOpen} onClose={() => setIsCreateLinkDialogOpen(false)}
-        noteContent={isCreateLinkDialogOpen && activeNote ? (editor?.getHTML() ?? normalizeNoteContent(activeNote.content)) : ""} />
+      <CreateShareLinkDialog isOpen={notebookDialog === "share"} onClose={() => setNotebookDialog(null)} onCloseAutoFocus={restoreDialogFocus}
+        noteContent={notebookDialog === "share" && activeNote ? (editor?.getHTML() ?? normalizeNoteContent(activeNote.content)) : ""} />
       <FeedbackDialog isOpen={isFeedbackDialogOpen} onClose={() => setIsFeedbackDialogOpen(false)} />
-      <ConnectFolderDialog isOpen={isConnectFolderDialogOpen} onClose={() => setIsConnectFolderDialogOpen(false)} defaultCopyExisting={!folderSyncNotice && !connectedDirectoryName} onConfirm={handleConnectDirectory} />
+      <ConnectFolderDialog isOpen={notebookDialog === "folder"} onClose={() => setNotebookDialog(null)} onCloseAutoFocus={restoreDialogFocus}
+        defaultCopyExisting={!folderSyncNotice && !connectedDirectoryName} onConfirm={handleConnectDirectory} />
       <AlertDialog.Root open={noteToDelete !== null} onOpenChange={(open) => { if (!open) setNoteToDelete(null) }}>
         <AlertDialog.Portal>
           <AlertDialog.Overlay className="fixed inset-0 z-50 bg-black/25" />
