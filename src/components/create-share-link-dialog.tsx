@@ -23,6 +23,7 @@ import { MAX_SHARE_REQUEST_BYTES, MAX_SHARE_TITLE_LENGTH, type ExpiryOption, typ
 interface CreateShareLinkDialogProps {
     isOpen: boolean;
     onClose: () => void;
+    onCloseAutoFocus?: (event: Event) => void;
     noteContent: string;
 }
 
@@ -39,6 +40,7 @@ const QR_SHARE_SIZE = 1024;
 export function CreateShareLinkDialog({
     isOpen,
     onClose,
+    onCloseAutoFocus,
     noteContent,
 }: CreateShareLinkDialogProps) {
     const [state, setState] = useState<DialogState>("consent");
@@ -274,7 +276,7 @@ export function CreateShareLinkDialog({
         <Dialog.Root open={isOpen} onOpenChange={(open) => { if (!open) handleClose(); }}>
           <Dialog.Portal>
             <Dialog.Overlay className="fixed inset-0 z-50 bg-black/35" />
-            <Dialog.Content aria-describedby={undefined} className="fixed left-1/2 top-1/2 z-50 max-h-[calc(100dvh-2rem)] w-[calc(100%-2rem)] max-w-md -translate-x-1/2 -translate-y-1/2 overflow-y-auto rounded-xl border bg-card text-card-foreground shadow-lg">
+            <Dialog.Content aria-describedby={undefined} onCloseAutoFocus={onCloseAutoFocus} className="fixed left-1/2 top-1/2 z-50 max-h-[calc(100dvh-2rem)] w-[calc(100%-2rem)] max-w-md -translate-x-1/2 -translate-y-1/2 overflow-y-auto rounded-xl border bg-card text-card-foreground shadow-lg">
                 <div className="flex items-center justify-between gap-3 border-b border-border px-5 py-4">
                     <Dialog.Title className="font-serif text-2xl">
                         {state === "success" ? "Your shared note" : "Share this note"}

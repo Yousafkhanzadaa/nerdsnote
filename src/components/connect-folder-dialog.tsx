@@ -5,16 +5,17 @@ import { Button } from "@/components/ui/button"
 interface ConnectFolderDialogProps {
   isOpen: boolean
   onClose: () => void
+  onCloseAutoFocus?: (event: Event) => void
   defaultCopyExisting?: boolean
   onConfirm: (copyExistingNotes: boolean) => void
 }
 
-export function ConnectFolderDialog({ isOpen, onClose, onConfirm, defaultCopyExisting = true }: ConnectFolderDialogProps) {
+export function ConnectFolderDialog({ isOpen, onClose, onCloseAutoFocus, onConfirm, defaultCopyExisting = true }: ConnectFolderDialogProps) {
   return (
     <Dialog.Root open={isOpen} onOpenChange={(open) => { if (!open) onClose() }}>
       <Dialog.Portal>
         <Dialog.Overlay className="fixed inset-0 z-50 bg-black/35" />
-        <Dialog.Content className="fixed left-1/2 top-1/2 z-50 w-[calc(100%-2rem)] max-w-sm -translate-x-1/2 -translate-y-1/2 rounded-xl border bg-card p-6 text-card-foreground shadow-lg">
+        <Dialog.Content onCloseAutoFocus={onCloseAutoFocus} className="fixed left-1/2 top-1/2 z-50 w-[calc(100%-2rem)] max-w-sm -translate-x-1/2 -translate-y-1/2 rounded-xl border bg-card p-6 text-card-foreground shadow-lg">
           <Dialog.Title className="font-serif text-2xl">Connect a folder</Dialog.Title>
           <Dialog.Description className="mt-3 text-sm leading-relaxed text-muted-foreground">
             Open the text and Markdown files already in a folder. New notes and edits save there. Deleting a connected note also deletes its file.
